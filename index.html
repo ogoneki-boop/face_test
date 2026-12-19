@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тест: Фейс (Face)</title>
+<style>
+  :root{
+    --accent:#8b5cf6;
+    --accent2:#22d3ee;
+    --good:#22c55e;
+    --bad:#ef4444;
+    --text:#f1f5f9;
+    --muted:#94a3b8;
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+
+  body{
+    min-height:100vh;
+    display:flex; align-items:center; justify-content:center;
+    padding:20px;
+    font-family:'Segoe UI', system-ui, -apple-system, sans-serif;
+    color:var(--text);
+    background:linear-gradient(135deg,#0f0c29,#302b63,#24243e);
+    background-size:400% 400%;
+    animation:bgshift 18s ease infinite;
+  }
+  @keyframes bgshift{
+    0%{background-position:0% 50%}
+    50%{background-position:100% 50%}
+    100%{background-position:0% 50%}
+  }
+
+  .card{
+    width:min(680px,100%);
+    background:rgba(255,255,255,.06);
+    backdrop-filter:blur(18px);
+    -webkit-backdrop-filter:blur(18px);
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:24px;
+    padding:34px 32px;
+    box-shadow:0 25px 60px rgba(0,0,0,.45);
+  }
+
+  .screen{ display:none; }
+  .screen.active{ display:block; animation:fadeIn .35s ease; }
+  @keyframes fadeIn{ from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:translateY(0)} }
+
+  .hero-emoji{ font-size:56px; text-align:center; display:block; margin-bottom:12px; }
+  h1{
+    font-size:26px; line-height:1.25; text-align:center; margin-bottom:12px;
+    background:linear-gradient(90deg,#fff,#c4b5fd);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .subtitle{ text-align:center; color:var(--muted); font-size:15px; line-height:1.5; margin-bottom:26px; }
+  .artist-badge{
+    display:block; width:fit-content; margin:0 auto 22px;
+    padding:8px 18px; border-radius:99px; font-size:14px; font-weight:600;
+    background:rgba(139,92,246,.2); border:1px solid rgba(139,92,246,.5);
+    color:#c4b5fd;
+  }
+
+  .btn{
+    display:block; width:100%;
+    padding:15px 20px; border:none; border-radius:14px;
+    font-size:16px; font-weight:600; font-family:inherit;
+    color:#fff; cursor:pointer;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+    transition:transform .15s, box-shadow .15s;
+    box-shadow:0 8px 25px rgba(139,92,246,.35);
+  }
+  .btn:hover{ transform:translateY(-2px); box-shadow:0 12px 30px rgba(139,92,246,.5); }
+  .btn:active{ transform:translateY(0); }
+
+  .progress{
+    height:6px; background:rgba(255,255,255,.1);
+    border-radius:99px; overflow:hidden; margin-bottom:22px;
+  }
+  .progress-fill{
+    height:100%; width:0; border-radius:99px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+    transition:width .4s ease;
+  }
+  .counter{ font-size:13px; color:var(--muted); margin-bottom:10px; letter-spacing:.4px; }
+  .question{ font-size:20px; font-weight:600; line-height:1.4; margin-bottom:22px; }
+
+  .options{ display:grid; gap:10px; }
+  .option{
+    width:100%; text-align:left;
+    padding:14px 18px; border-radius:14px;
+    border:1px solid rgba(255,255,255,.14);
+    background:rgba(255,255,255,.05);
+    color:var(--text); font-size:15.5px; font-family:inherit;
+    cursor:pointer; transition:.18s;
+    animation:slideIn .3s ease both;
+    animation-delay:calc(var(--i) * 0.06s);
+  }
+  @keyframes slideIn{
+    from{ opacity:0; transform:translateY(8px) }
+    to{ opacity:1; transform:translateY(0) }
+  }
+  .option:hover:not(:disabled){
+    background:rgba(139,92,246,.22);
+    border-color:var(--accent);
+    transform:translateX(5px);
+  }
+  .option:disabled{ cursor:default; }
+  .option.correct{ background:rgba(34,197,94,.22); border-color:var(--good); }
+  .option.wrong{ background:rgba(239,68,68,.2); border-color:var(--bad); }
+
+  .result-emoji{ font-size:60px; text-align:center; display:block; margin-bottom:10px; }
+  .result-title{ font-size:24px; text-align:center; margin-bottom:8px; }
+  .result-msg{ text-align:center; color:var(--muted); font-size:15px; line-height:1.5; margin-bottom:24px; }
+  .score-box{
+    display:flex; justify-content:center; align-items:baseline; gap:10px;
+    margin-bottom:26px;
+  }
+  .score-num{
+    font-size:42px; font-weight:800;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .score-pct{ font-size:18px; color:var(--muted); font-weight:600; }
+
+  @media (max-width:480px){
+    .card{ padding:26px 20px; }
+    h1{ font-size:22px; }
+    .question{ font-size:18px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+
+  <div id="start" class="screen active">
+    <span class="hero-emoji">🎤</span>
+    <h1>Тест на любимого исполнителя</h1>
+    <span class="artist-badge">Фейс (Face)</span>
+    <p class="subtitle">
+      Проверь, насколько хорошо ты знаешь творчество рэпера Фейса.
+      Отвечай честно — подсказок не будет!
+    </p>
+    <button class="btn" id="startBtn">Начать тест</button>
+  </div>
+
+  <div id="quiz" class="screen">
+    <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="counter" id="counter">Вопрос 1 / 10</div>
+    <div class="question" id="questionText"></div>
+    <div class="options" id="options"></div>
+  </div>
+
+  <div id="result" class="screen">
+    <span class="result-emoji" id="resultEmoji">🏆</span>
+    <div class="result-title" id="resultTitle"></div>
+    <p class="result-msg" id="resultMsg"></p>
+    <div class="score-box">
+      <span class="score-num" id="scoreNum"></span>
+      <span class="score-pct" id="scorePct"></span>
+    </div>
+    <button class="btn" id="restartBtn">Пройти ещё раз</button>
+  </div>
+
+</div>
+
+<script>
+/* =========================================================
+   ⚙️  НАСТРОЙКА
+   ========================================================= */
+const CONFIG = {
+  questions: [
+    {
+      q: "Каково настоящее имя рэпера Фейса?",
+      options: ["Иван Дрёмин", "Богдан Дрёмин", "Тимофей Дрёмин", "Иван Каплан"],
+      correct: 0
+    },
+    {
+      q: "В каком году родился Фейс?",
+      options: ["1995", "1997", "1999", "2001"],
+      correct: 1
+    },
+    {
+      q: "Из какого города родом Иван Дрёмин?",
+      options: ["Москва", "Санкт-Петербург", "Уфа", "Казань"],
+      correct: 2
+    },
+    {
+      q: "Как назывался дебютный мини-альбом Фейса, вышедший в 2015 году?",
+      options: ["«Проклятая печать»", "«Vlone»", "«Mayhem»", "«Playboy»"],
+      correct: 0
+    },
+    {
+      q: "Какой трек принёс Фейсу первую широкую известность?",
+      options: ["«Бургер»", "«Гоша Рубчинский»", "«Лиза»", "«Юморист»"],
+      correct: 1
+    },
+    {
+      q: "В каком году вышел дебютный студийный альбом «Hate Love»?",
+      options: ["2015", "2016", "2017", "2018"],
+      correct: 2
+    },
+    {
+      q: "Какую премию получил Фейс в 2019 году по версии журнала GQ?",
+      options: ["«Музыкант года»", "«Прорыв года»", "«Альбом года»", "«Артист года»"],
+      correct: 0
+    },
+    {
+      q: "Какой альбом 2018 года стал остросоциальным и был посвящён политике и ситуации в России?",
+      options: ["«No Love»", "«Slime»", "«12»", "«Пути неисповедимы»"],
+      correct: 3
+    },
+    {
+      q: "В каком году Минюст РФ внёс Фейса в реестр иностранных агентов?",
+      options: ["2020", "2021", "2022", "2023"],
+      correct: 2
+    },
+    {
+      q: "Как называется альбом Фейса, вышедший в 2024 году?",
+      options: ["«Ничего хорошего»", "«Бог рэпа»", "«Искренний»", "«Варвар»"],
+      correct: 1
+    }
+  ]
+};
+
+const total = CONFIG.questions.length;
+let current = 0;
+let score = 0;
+let locked = false;
+let currentItems = [];
+
+const $ = id => document.getElementById(id);
+
+function shuffle(arr){
+  for (let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function show(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $(id).classList.add('active');
+}
+
+function startQuiz(){
+  current = 0;
+  score = 0;
+  locked = false;
+  show('quiz');
+  renderQuestion();
+}
+
+function renderQuestion(){
+  locked = false;
+  const q = CONFIG.questions[current];
+
+  $('counter').textContent = `Вопрос ${current + 1} / ${total}`;
+  $('questionText').textContent = q.q;
+  $('progressFill').style.width = (current / total * 100) + '%';
+
+  currentItems = shuffle(
+    q.options.map((text, i) => ({ text, correct: i === q.correct }))
+  );
+
+  const box = $('options');
+  box.innerHTML = '';
+
+  currentItems.forEach((item, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    btn.style.setProperty('--i', i);
+    btn.textContent = item.text;
+    btn.addEventListener('click', () => selectAnswer(i, btn));
+    box.appendChild(btn);
+  });
+}
+
+function selectAnswer(chosenIndex, btn){
+  if (locked) return;
+  locked = true;
+
+  const buttons = [...$('options').children];
+
+  buttons.forEach((b, j) => {
+    b.disabled = true;
+    if (currentItems[j].correct) b.classList.add('correct');
+  });
+
+  if (currentItems[chosenIndex].correct){
+    score++;
+  } else {
+    btn.classList.add('wrong');
+  }
+
+  $('progressFill').style.width = ((current + 1) / total * 100) + '%';
+
+  setTimeout(() => {
+    current++;
+    if (current < total) renderQuestion();
+    else showResult();
+  }, 950);
+}
+
+function showResult(){
+  const pct = Math.round(score / total * 100);
+
+  $('scoreNum').textContent = `${score} / ${total}`;
+  $('scorePct').textContent = pct + '%';
+
+  let emoji, title, msg;
+
+  if (pct === 100){
+    emoji = '🏆';
+    title = 'Абсолютная легенда!';
+    msg = 'Ты знаешь о Фейсе буквально всё. Снимаем шляпу!';
+  } else if (pct >= 80){
+    emoji = '🔥';
+    title = 'Настоящий фанат';
+    msg = 'Отличный результат! Пара деталей ускользнула, но уровень — огонь.';
+  } else if (pct >= 60){
+    emoji = '👏';
+    title = 'Хороший уровень';
+    msg = 'Ты явно слушаешь Фейса, но есть что подтянуть.';
+  } else if (pct >= 40){
+    emoji = '📈';
+    title = 'Есть куда расти';
+    msg = 'Основное ты знаешь, но пора углубиться в дискографию.';
+  } else {
+    emoji = '😅';
+    title = 'Кажется, это не твой исполнитель';
+    msg = 'Самое время переслушать всё с самого начала!';
+  }
+
+  $('resultEmoji').textContent = emoji;
+  $('resultTitle').textContent = title;
+  $('resultMsg').textContent = msg;
+
+  show('result');
+}
+
+$('startBtn').addEventListener('click', startQuiz);
+$('restartBtn').addEventListener('click', startQuiz);
+
+document.addEventListener('keydown', e => {
+  if (!$('quiz').classList.contains('active') || locked) return;
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= 4){
+    const btn = $('options').children[n - 1];
+    if (btn) btn.click();
+  }
+});
+</script>
+</body>
+</html>
